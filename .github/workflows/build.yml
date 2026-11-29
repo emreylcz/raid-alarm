@@ -28,6 +28,11 @@ jobs:
             tar -xJf patch2.tar.xz -C src/RaidAlarm
             echo "Yama 2 uygulandı"
           fi
+          if [ -f patch3.b64 ]; then
+            base64 -d patch3.b64 > patch3.tar.xz
+            tar -xJf patch3.tar.xz -C src/RaidAlarm
+            echo "Yama 3 uygulandı"
+          fi
 
       - uses: actions/setup-java@v4
         with:
