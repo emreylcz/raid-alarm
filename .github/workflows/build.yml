@@ -18,6 +18,11 @@ jobs:
         run: |
           base64 -d project.b64 > p.zip
           unzip -q -o p.zip -d src
+          if [ -f patch.b64 ]; then
+            base64 -d patch.b64 > patch.tar.xz
+            tar -xJf patch.tar.xz -C src/RaidAlarm
+            echo "Yama uygulandı"
+          fi
 
       - uses: actions/setup-java@v4
         with:
