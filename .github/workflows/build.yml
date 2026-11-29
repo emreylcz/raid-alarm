@@ -33,6 +33,11 @@ jobs:
             tar -xJf patch3.tar.xz -C src/RaidAlarm
             echo "Yama 3 uygulandı"
           fi
+          for d in diff*.b64; do
+            [ -f "$d" ] || continue
+            base64 -d "$d" | xz -d | patch -p1 -d src/RaidAlarm
+            echo "$d uygulandı"
+          done
 
       - uses: actions/setup-java@v4
         with:
