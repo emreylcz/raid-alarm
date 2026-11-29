@@ -1,0 +1,69 @@
+name: APK Derle
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Projeyi aç
+        run: |
+          base64 -d project.b64 > p.zip
+          unzip -q -o p.zip -d src
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: APK derle
+        working-directory: src/RaidAlarm
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Hataları göster
+        if: failure()
+        working-directory: src/RaidAlarm
+        run: |
+          grep -E "error:|e: |What went wrong|Execution failed|\.java:[0-9]+|AAPT|resource .* not found|Caused by" build.log | head -80 > errors.txt || true
+          split -l 8 errors.txt chunk_ || true
+          for f in chunk_*; do
+            [ -f "$f" ] || continue
+            msg=$(sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g' "$f")
+            echo "::error title=Derleme hatası::$msg"
+          done
+          echo "### Derleme hataları" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          cat errors.txt >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+      - name: APK'yı adlandır
+        run: cp src/RaidAlarm/app/build/outputs/apk/release/app-release.apk RaidAlarm-v${{ github.run_number }}.apk
+
+      - name: APK'yı yükle (Actions)
+        uses: actions/upload-artifact@v4
+        with:
+          name: RaidAlarm-v${{ github.run_number }}
+          path: RaidAlarm-v${{ github.run_number }}.apk
+
+      - name: Sürüm (Release) oluştur
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Raid Alarm v${{ github.run_number }}
+          body: "Telefona kurmak için aşağıdaki RaidAlarm-v${{ github.run_number }}.apk dosyasını indir."
+          files: RaidAlarm-v${{ github.run_number }}.apk
+          make_latest: true
